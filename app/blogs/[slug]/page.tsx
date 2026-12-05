@@ -72,8 +72,21 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 }
 
 function RichText({ text }: { text: string }) {
-  const pieces = text.split(/(https?:\/\/[^\s]+)/g);
-  return <>{pieces.map((piece, index) => piece.startsWith("http") ? <a key={index} href={piece.replace(/[),.;]+$/, "")} target="_blank" rel="nofollow noreferrer">{piece}</a> : piece)}</>;
+  const officialLink = /(?:\*\*)?\[([^\]\r\n]+)\][ \t]*\((https:\/\/(?:sudarshan-ai\.com|www\.blogs\.vyapai\.in)(?:[/?#][^\s)]*)?)\)(?:\*\*)?/gi;
+  const children: React.ReactNode[] = [];
+  function addPlain(segment: string) {
+    for (const piece of segment.split(/(https?:\/\/[^\s]+)/g)) {
+      children.push(piece.startsWith("http") ? <a key={children.length} href={piece.replace(/[),.;]+$/, "")} target="_blank" rel="nofollow noreferrer">{piece}</a> : piece);
+    }
+  }
+  let offset = 0;
+  for (const match of text.matchAll(officialLink)) {
+    addPlain(text.slice(offset, match.index));
+    children.push(<a key={children.length} href={match[2]} target="_blank" rel="nofollow noreferrer">{match[1].replace(/\*\*/g, "")}</a>);
+    offset = match.index + match[0].length;
+  }
+  addPlain(text.slice(offset));
+  return <>{children}</>;
 }
 
 function CategoryPage({ slug }: { slug: string }) {
